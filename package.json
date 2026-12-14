@@ -1,0 +1,18 @@
+{
+  "name": "raddli-ai-platform",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Arabic-first multi-store subscription platform foundation",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "better-sqlite3": "^11.8.1",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  }
+}
