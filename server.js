@@ -54,14 +54,14 @@ async function handleMetaMessage(m){
   if(!m||m.is_echo||!m.text||!m.sender?.id||!metaReady()||process.env.META_AUTO_REPLY_ENABLED!=='true')return;
   const storeId=process.env.META_STORE_ID;
   const textIn=String(m.text).toLocaleLowerCase('ar');
-  const rule=db.prepare('SELECT reply FROM rules WHERE store_id=? AND active=1 ORDER BY id DESC').all(storeId).find(x=>textIn.includes(String(x.keyword).toLocaleLowerCase('ar')));
+  const rule=db.prepare('SELECT keyword,reply FROM rules WHERE store_id=? AND active=1 ORDER BY id DESC').all(storeId).find(x=>textIn.includes(String(x.keyword).toLocaleLowerCase('ar')));
   if(!rule)return; // Never invent prices, availability, or product facts.
   await metaPost('me/messages',{recipient:{id:m.sender.id},messaging_type:'RESPONSE',message:{text:rule.reply}});
 }
 async function handleMetaComment(c){
   if(!c||!c.id||!c.message||!metaReady()||process.env.META_AUTO_REPLY_ENABLED!=='true')return;
   const storeId=process.env.META_STORE_ID,textIn=String(c.message).toLocaleLowerCase('ar');
-  const rule=db.prepare('SELECT reply FROM rules WHERE store_id=? AND active=1 ORDER BY id DESC').all(storeId).find(x=>textIn.includes(String(x.keyword).toLocaleLowerCase('ar')));
+  const rule=db.prepare('SELECT keyword,reply FROM rules WHERE store_id=? AND active=1 ORDER BY id DESC').all(storeId).find(x=>textIn.includes(String(x.keyword).toLocaleLowerCase('ar')));
   if(!rule)return;
   await metaPost(c.id+'/comments',{message:rule.reply});
 }
