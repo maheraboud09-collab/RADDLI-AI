@@ -34,7 +34,9 @@ app.post('/admin/api/suspend/:id',admin,(q,r)=>{const x=db.prepare('SELECT id FR
 db.exec(`
 CREATE TABLE IF NOT EXISTS meta_events(event_id TEXT PRIMARY KEY,event_type TEXT,received_at TEXT DEFAULT CURRENT_TIMESTAMP,processed INTEGER DEFAULT 0);
 `);
-const claimMetaEvent=id=>db.prepare('UPDATE meta_events SET processed=2 WHERE event_id=? AND processed=0').run(id).changes===1;\nconst finishMetaEvent=id=>db.prepare('UPDATE meta_events SET processed=1 WHERE event_id=?').run(id);\nconst META_GRAPH_VERSION=process.env.META_GRAPH_VERSION||'v23.0';
+const claimMetaEvent=id=>db.prepare('UPDATE meta_events SET processed=2 WHERE event_id=? AND processed=0').run(id).changes===1;
+const finishMetaEvent=id=>db.prepare('UPDATE meta_events SET processed=1 WHERE event_id=?').run(id);
+const META_GRAPH_VERSION=process.env.META_GRAPH_VERSION||'v23.0';
 const metaReady=()=>Boolean(process.env.META_PAGE_ACCESS_TOKEN&&process.env.META_APP_SECRET&&process.env.META_STORE_ID);
 app.get('/webhooks/meta',(q,r)=>{
   const mode=q.query['hub.mode'],token=q.query['hub.verify_token'],challenge=q.query['hub.challenge'];
@@ -75,8 +77,8 @@ app.post('/webhooks/meta',async(q,r)=>{
     for(const m of entry.messaging||[]){
       const id=m.message?.mid||m.postback?.mid||crypto.createHash('sha256').update(JSON.stringify(m)).digest('hex');
       try{db.prepare('INSERT OR IGNORE INTO meta_events(event_id,event_type) VALUES(?,?)').run(id,'message');}catch{}
-      if(db.prepare('SELECT processed FROM meta_events WHERE event_id=?').get(id)?.processed===0){
-        handleMetaMessage(m.message).then(()=>db.prepare('UPDATE meta_events SET processed=1 WHERE event_id=?').run(id)).catch(e=>console.error('Meta message handling failed:',e.message));
+      if(claimMetaEvent(id)){
+        handleMetaMessage(m.message).then(()=>finishMetaEvent(id)).catch(e=>{console.error('Meta message handling failed:',e.message);db.prepare('UPDATE meta_events SET processed=0 WHERE event_id=?').run(id)});
       }
     }
     for(const change of entry.changes||[]){
@@ -84,8 +86,8 @@ app.post('/webhooks/meta',async(q,r)=>{
       if(change.field!=='feed'||!id)continue;
       const eventId='comment:'+id;
       try{db.prepare('INSERT OR IGNORE INTO meta_events(event_id,event_type) VALUES(?,?)').run(eventId,'comment');}catch{}
-      if(db.prepare('SELECT processed FROM meta_events WHERE event_id=?').get(eventId)?.processed===0){
-        handleMetaComment({id,message:v.message}).then(()=>db.prepare('UPDATE meta_events SET processed=1 WHERE event_id=?').run(eventId)).catch(e=>console.error('Meta comment handling failed:',e.message));
+      if(claimMetaEvent(eventId)){
+        handleMetaComment({id,message:v.message}).then(()=>finishMetaEvent(eventId)).catch(e=>{console.error('Meta comment handling failed:',e.message);db.prepare('UPDATE meta_events SET processed=0 WHERE event_id=?').run(eventId)});
       }
     }
   }
