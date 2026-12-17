@@ -34,7 +34,7 @@ app.post('/admin/api/suspend/:id',admin,(q,r)=>{const x=db.prepare('SELECT id FR
 db.exec(`
 CREATE TABLE IF NOT EXISTS meta_events(event_id TEXT PRIMARY KEY,event_type TEXT,received_at TEXT DEFAULT CURRENT_TIMESTAMP,processed INTEGER DEFAULT 0);
 `);
-const META_GRAPH_VERSION=process.env.META_GRAPH_VERSION||'v23.0';
+const claimMetaEvent=id=>db.prepare('UPDATE meta_events SET processed=2 WHERE event_id=? AND processed=0').run(id).changes===1;\nconst finishMetaEvent=id=>db.prepare('UPDATE meta_events SET processed=1 WHERE event_id=?').run(id);\nconst META_GRAPH_VERSION=process.env.META_GRAPH_VERSION||'v23.0';
 const metaReady=()=>Boolean(process.env.META_PAGE_ACCESS_TOKEN&&process.env.META_APP_SECRET&&process.env.META_STORE_ID);
 app.get('/webhooks/meta',(q,r)=>{
   const mode=q.query['hub.mode'],token=q.query['hub.verify_token'],challenge=q.query['hub.challenge'];
