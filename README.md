@@ -10,3 +10,17 @@
 
 ## الأمان
 لا تضع مفاتيح API أو كلمة مرور المدير أو أي أسرار في المستودع. تُضبط الأسرار من إعدادات الاستضافة فقط.
+
+
+## ربط صفحة Facebook / Instagram عبر Meta Webhooks
+
+أضيف مستقبل Webhooks موقّع للتحقق من Meta:
+- Callback URL: `https://YOUR-SERVICE.onrender.com/webhooks/meta`
+- Verify token: قيمة سرية تختارها أنت وتضعها في `META_VERIFY_TOKEN`.
+- الأسرار المطلوبة في إعدادات الاستضافة فقط: `META_VERIFY_TOKEN`, `META_APP_SECRET`, `META_PAGE_ACCESS_TOKEN`, `META_STORE_ID`.
+- أضف `META_GRAPH_VERSION` عند الحاجة (الافتراضي `v23.0`).
+- الردود الآلية متوقفة افتراضياً. لا تفعّل `META_AUTO_REPLY_ENABLED=true` إلا بعد ربط تطبيق Meta ومنح صلاحيات الصفحة واختبار وصول الأحداث.
+- لا يرسل النظام سعراً أو يؤكد مخزوناً من تلقاء نفسه؛ يرد فقط عندما توجد قاعدة نشطة مطابقة للمتجر.
+- فحص الحالة: `GET /api/meta/status`.
+
+يلزم إعداد تطبيق Meta، اشتراك Webhooks للصفحة (messages وfeed/comments حسب الصلاحيات المتاحة)، رمز وصول صفحة صالح، وربط خدمة Render بعنوان HTTPS عام. مجرد رفع الكود لا يعني أن الصفحة أصبحت متصلة.
